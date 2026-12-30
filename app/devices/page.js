@@ -7,7 +7,6 @@ export default async function DevicesPage({ searchParams }) {
   const initialAssetType = validTypes.includes(parameters.type) ? parameters.type : "phone";
   const category = getDeviceCategory(parameters.category);
   const initialCategory = category?.assetType === initialAssetType ? category.type : "";
-  // Ez a közvetlen /devices útvonalon elérhető önálló rögzítőoldal.
   return (
     <main className="workspace-page">
       <header className="page-heading">

@@ -4,11 +4,8 @@ import { createSession, ensureAuthSchema, hasUsers, hashPassword, sanitizeUser, 
 
 export async function GET() {
   try {
-    // A kliens ebből tudja, hogy szükség van-e első adminisztrátori fiók létrehozására.
     return NextResponse.json({ setupRequired: !(await hasUsers()) });
   } catch (error) {
-    /* A hibakód (például ELOGIN vagy ETIMEOUT) nem tartalmaz jelszót, de segít
-       elkülöníteni a hibás belépést a hálózati vagy SQL Express példánynév hibától. */
     console.error("Első adminisztrátor ellenőrzési hiba:", error);
     const code = String(error.code || error.number || "ISMERETLEN");
     return NextResponse.json(

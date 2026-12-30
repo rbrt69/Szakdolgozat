@@ -1,7 +1,6 @@
 import "./globals.css";
 import AppShell from "../components/AppShell";
 
-// Az oldal böngészőfülben, keresőben és megosztáskor használt alapadatai.
 export const metadata = {
   title: "Eszköznyilvántartó rendszer",
   description: "Webalapú SQL adatbázis-kezelő rendszer",

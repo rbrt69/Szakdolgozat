@@ -100,7 +100,6 @@ export default function DeviceTable({ devices, assetType, statuses, selectedStat
   }
 
   function openDevice(deviceId) {
-    // A teljes sor ugyanazt az adatlapot nyitja meg, a lapozási pozíció mentésével együtt.
     onOpenDevice?.(currentPage);
     router.push(`/devices/${deviceId}`);
   }
@@ -123,8 +122,6 @@ export default function DeviceTable({ devices, assetType, statuses, selectedStat
 
   function prefetchContextActions(device) {
     const devicePath = `/devices/${device.id}`;
-    // A jobb klikk és a menüpont kiválasztása közötti rövid időben betöltjük a céloldalt
-    // és az adatlap adatait, így a Szerkesztés nem a kattintás után kezd várakozni.
     router.prefetch(`${devicePath}?action=edit`);
     if (device.assetType === "phone") router.prefetch(`${devicePath}?action=replace`);
     void prefetchDeviceDetails(device.id).catch(() => {});
@@ -163,7 +160,6 @@ export default function DeviceTable({ devices, assetType, statuses, selectedStat
             {visibleDevices.length === 0 ? (
               <tr><td colSpan={columnCount}>Nincs a kiválasztott feltételeknek megfelelő eszköz.</td></tr>
             ) : visibleDevices.map((device) => (
-              // A Reactnek a key segít az egyes táblázatsorok azonosításában frissítéskor.
               <tr
                 key={device.id}
                 className="device-table-row"
@@ -194,7 +190,6 @@ export default function DeviceTable({ devices, assetType, statuses, selectedStat
                 {<td>
                   <DeviceStatusBadges device={device} />
                 </td>}
-                {/* A név kiemelt, de a teljes sorra kattintva megnyílik az adatlap. */}
                 <td><span className="device-name-link">{device.name}</span></td>
                 {showsModel && <td className="device-model-cell"><TableValue value={device.model} /></td>}
                 {isLaptopList && <td><TableValue value={device.assignedTo} /></td>}

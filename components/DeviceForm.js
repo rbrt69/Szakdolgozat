@@ -6,19 +6,10 @@ import DeviceStatusFields from "./DeviceStatusFields";
 import DuplicateDeviceNotice from "./DuplicateDeviceNotice";
 import { deviceCategoryLabel, deviceListAssetType, deviceNavigation, getDeviceCategory } from "../lib/device-categories";
 
-/*
- * Ez az üres objektum adja meg az űrlap kiinduló állapotát.
- * A mezőnevek megegyeznek az API által várt JSON-adatok neveivel, ezért a form state
- * közvetlenül elküldhető a szervernek. Sikeres mentés után ismét ezt állítjuk be,
- * így a felhasználó egy tiszta űrlapot kap a következő készülék felviteléhez.
- */
 
 function emptyForm(categoryType) { return { name: "", categoryType, serialNumber: "", ipei: "", brand: "", model: "", location: "", statusId: "", secondaryStatusId: "", internalNumber: "", externalNumber: "", assignedTo: "", comment: "" }; }
 
 export default function DeviceForm({ statuses, onCreated, initialAssetType = "phone", initialCategory = "" }) {
-  /* A form state tárolja azt, amit a felhasználó az inputmezőkbe ír.
-   * Az errors objektum mezőnként tartalmazza a hibaüzeneteket, a saving pedig
-   * megakadályozza, hogy mentés közben ugyanazt az adatot kétszer küldjük el. */
   const initialType = getDeviceCategory(initialCategory)?.assetType === initialAssetType
     ? initialCategory
     : initialAssetType;
@@ -31,9 +22,6 @@ export default function DeviceForm({ statuses, onCreated, initialAssetType = "ph
   const [duplicates, setDuplicates] = useState([]);
 
   function updateField(event) {
-    /* Az input name értéke megmondja, melyik mezőt kell módosítani.
-     * A korábbi form adatokat szétszedjük (...form), és csak az éppen írt mezőt
-     * cseréljük ki. Ezután azonnal lefut a kliensoldali validáció. */
     const { name, value } = event.target;
     const nextForm = { ...form, [name]: value };
     setForm(nextForm);
@@ -42,9 +30,6 @@ export default function DeviceForm({ statuses, onCreated, initialAssetType = "ph
   }
 
   async function handleSubmit(event) {
-    /* A form alapértelmezésben újratöltené az oldalt elküldéskor.
-     * A preventDefault ezt megakadályozza, mert itt JavaScriptből küldjük az adatot,
-     * így hiba esetén ugyanazon az oldalon tudjuk megjeleníteni a hibaüzenetet. */
     event.preventDefault();
     const { categoryType, ...fields } = form;
     const deviceInput = { ...fields, assetType };
@@ -55,9 +40,6 @@ export default function DeviceForm({ statuses, onCreated, initialAssetType = "ph
     if (!validation.valid) return;
 
     setSaving(true);
-    /* A POST kérés új erőforrás, jelen esetben új készülék létrehozására szolgál.
-     * A JSON.stringify a JavaScript objektumból szöveges JSON-t készít, amelyet
-     * a /api/devices szerveroldali útvonal beolvas és az adatbázisba ment. */
     const comment = form.comment;
     const response = await fetch("/api/devices", {
       method: "POST",
@@ -75,8 +57,6 @@ export default function DeviceForm({ statuses, onCreated, initialAssetType = "ph
       return;
     }
 
-    /* Sikeres mentés után kiürítjük az űrlapot, majd meghívjuk az onCreated függvényt.
-     * Ezt a szülő komponens adja át, és például frissítheti a státuszokat vagy listát. */
     setForm(emptyForm(initialType));
     setErrors({});
     setDuplicates([]);

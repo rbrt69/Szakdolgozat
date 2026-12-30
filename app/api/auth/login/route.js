@@ -9,8 +9,6 @@ export async function POST(request) {
     const identity = String(body.identity || "").trim();
     const password = String(body.password || "");
     const [rows] = await pool.execute(
-      /* A username és az e-mail is egyedi, ezért itt LIMIT/TOP nélkül is legfeljebb
-       * egy felhasználó található. Így a lekérdezés MySQL-ben és SQL Serverben is fut. */
       `SELECT id, username, password_hash, role, email, full_name AS fullName, avatar_url AS avatarUrl
        FROM users WHERE (username = ? OR email = ?) AND is_active = 1`,
       [identity, identity.toLowerCase()],

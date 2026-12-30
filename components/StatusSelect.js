@@ -2,19 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 
-/*
- * Saját státuszválasztó, mert a böngésző beépített <select> listáját nem lehet
- * megbízhatóan animálni. A komponens a normál selecthez hasonló értéket ad vissza,
- * ezért a meglévő űrlap-validáció és mentés változtatás nélkül használhatja.
- */
 export default function StatusSelect({ name = "statusId", value, statuses, onChange, placeholder = "Válassz státuszt", label = "Státusz" }) {
   const [open, setOpen] = useState(false);
   const rootReference = useRef(null);
   const selected = statuses.find((status) => String(status.id) === String(value));
 
   useEffect(() => {
-    /* Ha a felhasználó a választón kívül kattint, a lista bezárul. Az Escape
-       billentyű ugyanezt teszi, így egérrel és billentyűzettel is kényelmesen használható. */
     function closeOnOutsideAction(event) {
       if (event.key === "Escape") setOpen(false);
       if (event.type === "mousedown" && !rootReference.current?.contains(event.target)) setOpen(false);
@@ -28,8 +21,6 @@ export default function StatusSelect({ name = "statusId", value, statuses, onCha
   }, []);
 
   function chooseStatus(nextValue) {
-    /* A szülő komponens ugyanazt a name/value alakú eseményt kapja, mint a korábbi
-       HTML selecttől kapott volna. Emiatt a form state egyetlen helyen marad kezelve. */
     onChange({ target: { name, value: String(nextValue) } });
     setOpen(false);
   }

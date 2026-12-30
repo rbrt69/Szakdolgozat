@@ -1,8 +1,3 @@
-/*
- * Ez a megjelenítő komponens a szerver által megtalált ütköző készülékeket mutatja.
- * A felhasználó így rögtön látja, hogy egy aktív vagy akár egy törölt régi telefon
- * azonosítóját próbálta újra felhasználni.
- */
 export default function DuplicateDeviceNotice({ devices = [] }) {
   if (devices.length === 0) return null;
 

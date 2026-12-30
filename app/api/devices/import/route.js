@@ -35,7 +35,6 @@ const columnAliases = {
   comment: ["megjegyzes", "comment", "megjegyzesek", "info"],
 };
 
-// A korábbi Excel „Kiadható” állapota ugyanazt jelenti, mint az alkalmazásbeli Raktáron.
 const statusAliases = new Map([
   ["kiadhato", "raktaron"],
   ["rossz hangszoro", "selejt"],
@@ -50,9 +49,7 @@ const statusAliases = new Map([
 
 function resolvedStatusKey(statusName) {
   const key = normalizedText(statusName);
-  // Ha az Excelben nem szerepel állapot, a készülék átmenetileg készleten marad.
   if (!key) return "raktaron";
-  // A régi Excelben a „Raktáron - kiadható” ugyanúgy készleten levő készüléket jelent.
   if (key.startsWith("raktaron ")) return "raktaron";
   return statusAliases.get(key) || key;
 }
@@ -69,8 +66,6 @@ function readableValidationErrors(errors) {
 function optionalValueWithOverflowNote(value, maximumLength, label) {
   const text = String(value || "").trim();
   if (text.length <= maximumLength) return { value: text, note: "" };
-  /* A régi Excelben a telefonszám-oszlopokban néha megjegyzés szerepel.
-     A szöveget nem veszítjük el és nem csonkítjuk: átkerül a korlátlan megjegyzés mezőbe. */
   return { value: "", note: `${label}: ${text}` };
 }
 
@@ -113,13 +108,10 @@ export async function POST(request) {
     await ensureDeviceHistoryTable();
     await ensureAssigneeColumn();
     await ensureArchiveColumn();
-    // A telefonimport is ugyanazt az általános eszköztáblát használja.
     await ensureAssetColumns();
     const [statuses] = await pool.execute("SELECT id, name FROM status");
     const statusByName = new Map(statuses.map((status) => [normalizedText(status.name), status]));
     const parsedRows = rows.map((row, index) => {
-      /* A régi nyilvántartásban az Állapot oszlop gyakran ilyen: „Kiadható, a raktárban”.
-       * Ilyenkor a vessző előtti rész az adatbázis-státusz, a maradék pedig megjegyzésként megmarad. */
       const rawStatus = valueFromRow(row, columnAliases.statusName);
       const [statusName, ...statusCommentParts] = rawStatus.split(",");
       const statusKey = resolvedStatusKey(statusName);
@@ -158,8 +150,6 @@ export async function POST(request) {
     const serialsInFile = new Map();
     const ipeisInFile = new Map();
     for (const item of parsedRows) {
-      // Ismeretlen státusznál a saját, érthetőbb hibánkat mutatjuk; a második,
-      // általános „Érvényes státuszt kell választani” üzenet ilyenkor felesleges lenne.
       const validation = validateDeviceInput({ ...item.data, statusId: item.data.statusId || 1 });
       if (!statusByName.has(item.statusKey)) {
         errors.push({ row: item.row, message: `Ismeretlen státusz: „${item.statusName || "üres"}”.` });
@@ -171,7 +161,6 @@ export async function POST(request) {
       if (serialKey && serialsInFile.has(serialKey)) duplicateMessages.push(`a gyári szám az Excel ${serialsInFile.get(serialKey)}. sorában is szerepel`);
       if (ipeiKey && ipeisInFile.has(ipeiKey)) duplicateMessages.push(`az IPEI azonosító az Excel ${ipeisInFile.get(ipeiKey)}. sorában is szerepel`);
       if (duplicateMessages.length > 0) {
-        // Az első előfordulás a hiteles rekord; a későbbi ismétlődést nem szúrjuk be újra.
         skippedRows.push({ row: item.row, message: duplicateMessages.join(" és ") });
         continue;
       }

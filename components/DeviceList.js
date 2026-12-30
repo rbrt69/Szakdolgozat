@@ -9,7 +9,6 @@ const nameCollator = new Intl.Collator("hu", { sensitivity: "base", numeric: tru
 const standardLaptopGenerations = ["G5", "G6", "G7", "G8", "G9", "G10", "G11", "G2i"];
 
 function modelGeneration(model) {
-  // Az EliteBook modellnevekben a generáció G6, G7, G10 vagy az új névadásnál G2i formában szerepel.
   const match = String(model || "").match(/\bG(\d+)(i)?\b/i);
   return match ? `G${match[1]}${match[2] ? "i" : ""}` : "";
 }
@@ -19,7 +18,6 @@ function compareModelGenerations(first, second) {
   const secondMatch = /^G(\d+)(i)?$/i.exec(second);
   if (!firstMatch || !secondMatch) return first.localeCompare(second, "hu", { numeric: true });
 
-  // A hagyományos G5–G11 sorozatok előbb következnek, az új G*i névadás utána.
   const firstIsNewNaming = Boolean(firstMatch[2]);
   const secondIsNewNaming = Boolean(secondMatch[2]);
   if (firstIsNewNaming !== secondIsNewNaming) return firstIsNewNaming ? 1 : -1;
@@ -38,9 +36,6 @@ function takeReturnState(initialType) {
 }
 
 export default function DeviceList({ initialStatus = "", initialType = "phone", initialQuery = "", initialReplacementMode = false }) {
-  /* Ezek a state változók írják le a lista pillanatnyi állapotát: a devices tartalmazza
-   * a szervertől kapott adatokat, a query a keresőmező tartalmát, a selectedStatus pedig
-   * az aktív státuszszűrőt. A selectedDevice nem null értéke nyitja meg a szerkesztő modált. */
   const [restoredState] = useState(() => takeReturnState(initialType));
   const pendingScrollY = useRef(restoredState ? Number(restoredState.scrollY) || 0 : null);
   const [replacementMode] = useState(initialReplacementMode);
@@ -60,9 +55,6 @@ export default function DeviceList({ initialStatus = "", initialType = "phone", 
     setLoading(true);
     setError("");
     try {
-      /* Az encodeURIComponent URL-biztos formátumra alakítja a keresést. Erre azért van
-       * szükség, mert a szóköz, az ékezetes betűk és egyes különleges jelek URL-ben
-       * másképp értelmeződhetnének. A szerver a q paraméter alapján keresi meg az adatokat. */
       const response = await fetch(`/api/devices?q=${encodeURIComponent(search)}`);
       const result = await response.json();
       if (!response.ok) throw new Error(result.message);
@@ -77,16 +69,11 @@ export default function DeviceList({ initialStatus = "", initialType = "phone", 
   }, []);
 
   useEffect(() => {
-    /* 250 ms késleltetés (debounce): gépeléskor nem indítunk minden egyes billentyűleütéshez
-     * adatbázis-lekérdezést. Ha a felhasználó rövid ideig nem ír tovább, akkor töltjük be
-     * az új találatokat. A visszatérő függvény törli a feleslegessé vált időzítőt. */
     const searchDelay = setTimeout(() => loadDevices(query), 250);
     return () => clearTimeout(searchDelay);
   }, [query, loadDevices]);
 
   useEffect(() => {
-    // Szerveroldali első rajzoláskor még nincs böngészőtár. Visszalépéskor ezért a
-    // kliensoldalon is kiolvassuk az elmentett listaállapotot.
     const state = takeReturnState(initialType);
     if (!state) return undefined;
     const timer = window.setTimeout(() => {
@@ -114,9 +101,6 @@ export default function DeviceList({ initialStatus = "", initialType = "phone", 
   const addHref = listedAssetType === "all" ? "/devices" : "/devices?type=" + listedAssetType + (category?.marker ? "&category=" + category.type : "");
 
   const filteredDevices = useMemo(() => {
-    /* A szerver már a keresőkifejezés alapján szűrt listát ad. Itt ezt tovább szűkítjük
-     * a felhasználó által kiválasztott státuszra. A useMemo miatt ez a számítás csak akkor
-     * fut újra, ha a lista vagy a választott státusz ténylegesen megváltozott. */
     const matchingDevices = devices.filter((device) => (!selectedStatus || device.statusName === selectedStatus || device.secondaryStatusName === selectedStatus)
       && matchesDeviceList(device, selectedType)
       && (!selectedModelFilter
@@ -145,8 +129,6 @@ export default function DeviceList({ initialStatus = "", initialType = "phone", 
         .map((device) => modelGeneration(device.model))
         .filter(Boolean),
     ));
-    // A használt HP-generációk akkor is látszanak a szűrőben, ha pillanatnyilag
-    // nincs belőlük találat; így a G2i az új gépek rögzítése előtt is kiválasztható.
     return Array.from(new Set([...standardLaptopGenerations, ...generationsInList]))
       .sort(compareModelGenerations);
   }, [devices, selectedType, listedAssetType]);
@@ -167,8 +149,6 @@ export default function DeviceList({ initialStatus = "", initialType = "phone", 
   }
 
   function changeSearch(nextSearch) {
-    // A globális keresésnek előzményekben is kell találnia. Emiatt nem maradhat
-    // rajta egy korábbi Raktáron vagy modell szerinti szűrés, ami elrejtené a találatot.
     if (nextSearch.trim()) {
       setSelectedStatus("");
       setSelectedModelFilter("");

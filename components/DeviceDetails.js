@@ -10,7 +10,6 @@ import DeviceEditor from "./DeviceEditor";
 import { takePrefetchedDeviceDetails } from "../lib/device-details-cache";
 
 function formatDate(dateValue) {
-  // Az adatbázis dátumát magyar formátumú, olvasható dátummá alakítjuk.
   return new Intl.DateTimeFormat("hu-HU", {
     dateStyle: "medium",
     timeStyle: "short",
@@ -39,7 +38,6 @@ export default function DeviceDetails({ deviceId }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const requestedAction = searchParams.get("action");
-  // A részletes oldal a kapott ID alapján tölti be a készüléket és az előzményeit.
   const [data, setData] = useState({ device: null, history: [], statuses: [], isAdmin: false, loading: true, error: "" });
   const [reloadToken, setReloadToken] = useState(0);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -53,7 +51,6 @@ export default function DeviceDetails({ deviceId }) {
 
   useEffect(() => {
     async function loadDevice() {
-      // A dinamikus URL-ben lévő ID-val kérjük le az adott rekordot.
       try {
         let result = await takePrefetchedDeviceDetails(deviceId);
         if (!result) {
@@ -160,7 +157,6 @@ export default function DeviceDetails({ deviceId }) {
     }
   }
 
-  // Az adatmezők tömbből készülnek, így egységes rácsban jelennek meg.
   const fields = [
     ["Eszköz neve", device.name],
     ...(device.assetType === "phone"
@@ -251,7 +247,6 @@ export default function DeviceDetails({ deviceId }) {
         <DuplicateDeviceNotice devices={duplicates} />
       </section>
 
-      {/* Az idővonal az adatbázis device_history táblájának eseményeit listázza. */}
       <section className="device-history">
         <h2>Előzmények</h2>
         {history.length === 0 ? (

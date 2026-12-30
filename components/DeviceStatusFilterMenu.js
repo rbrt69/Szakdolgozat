@@ -9,8 +9,6 @@ export default function DeviceStatusFilterMenu({ value, statuses, onChange }) {
   const menuReference = useRef(null);
   const optionsReference = useRef(null);
   const selected = statuses.find((status) => status.name === value);
-  // A bemutatóvideó alatt néhány, még nem végleges státusz nem szerepel a
-  // választóban. Maga a státusz és az ahhoz tartozó készülékadat változatlanul megmarad.
   const visibleStatuses = statuses;
 
   useEffect(() => {

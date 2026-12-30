@@ -22,9 +22,6 @@ async function lockDevice(connection, id, inStock = false) {
 }
 
 export async function POST(request, { params }) {
-  /* Készülékcsere kétféleképpen történhet: új készülék felvételekor új rekord készül,
-   * raktári telefon kiválasztásakor pedig a már létező rekord kerül használatba.
-   * Mindkét esetet egy tranzakcióban kezeljük, így félbemaradt csere nem maradhat. */
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ message: "A készülékcseréhez be kell lépni." }, { status: 401 });
   if (user.role !== "admin") return NextResponse.json({ message: "Készülékcserét csak adminisztrátor végezhet." }, { status: 403 });
@@ -58,13 +55,8 @@ export async function POST(request, { params }) {
     await ensureAssigneeColumn();
     await ensureArchiveColumn();
     connection = await pool.getConnection();
-    /* A beginTransaction indítja a tranzakciót. Ha a try blokk bármelyik művelete hibát dob,
-     * a catch ágban lévő rollback visszavonja az addig létrejött beszúrást és módosítást.
-     * Így az adatbázis konzisztens, azaz belsőleg következetes marad. */
     await connection.beginTransaction();
 
-    /* Csak ténylegesen új telefon felvételekor keresünk azonos SN/IPEI értéket.
-     * Raktári telefon választásánál az azonosítók már szándékosan egy létező rekordhoz tartoznak. */
     if (!usesExistingStockPhone) {
       const duplicates = await findDeviceDuplicates(connection, body);
       if (duplicates.length > 0) {
@@ -73,15 +65,11 @@ export async function POST(request, { params }) {
       }
     }
 
-    /* A lekérdezés a használt adatbázis motorának megfelelő zárolást kér a régi
-     * készülékre a tranzakció végéig. Ez többfelhasználós helyzetben megakadályozza,
-     * hogy két ember egyszerre próbálja ugyanazt a készüléket lecserélni. */
     const oldDevice = await lockDevice(connection, deviceId);
     if (!oldDevice) {
       throw new Error("DEVICE_NOT_FOUND");
     }
 
-    // A státusz neve egyedi, ezért LIMIT/TOP nélkül is legfeljebb egy rekord érkezik.
     const [scrapStatus] = await connection.execute("SELECT id FROM status WHERE name = 'Selejt'");
     if (scrapStatus.length === 0) {
       throw new Error("SCRAP_STATUS_NOT_FOUND");
@@ -112,8 +100,6 @@ export async function POST(request, { params }) {
         return NextResponse.json({ message: "Csak Raktáron státuszú telefon választható cserekészülékként." }, { status: 409 });
       }
 
-      /* A raktári készülék saját SN- és IPEI-azonosítója változatlan marad.
-       * Csak a használathoz kapcsolódó adatok kerülnek át rá a korábbi telefonról. */
       await connection.execute(
         `UPDATE devices
          SET name = ?, status_id = ?, internal_number = ?, external_number = ?, assigned_to = ?, comment = ?
@@ -150,8 +136,6 @@ export async function POST(request, { params }) {
       );
     }
 
-    /* Az új telefon külön, új készülékrekordként jön létre. Nem írjuk felül a régit,
-     * mert így megmarad a selejtezett készülék története és később is visszakereshető. */
     const [newDevice] = await connection.execute(
       `INSERT INTO devices
        (name, serial_number, ipei, status_id, internal_number, external_number, assigned_to, comment)
@@ -168,9 +152,6 @@ export async function POST(request, { params }) {
       ],
     );
 
-    /* A régi telefon Selejt státuszt kap, és már nincs kiosztott személye, mert az új telefon
-     * veszi át a használatot. Ezzel elkerüljük, hogy ugyanaz a személy egyszerre két aktív
-     * készülék tulajdonosaként jelenjen meg a nyilvántartásban. */
     await connection.execute(
       "UPDATE devices SET status_id = ?, assigned_to = NULL WHERE id = ?",
       [scrapStatus[0].id, deviceId],
@@ -183,7 +164,6 @@ export async function POST(request, { params }) {
     }
     await addDeviceHistory(connection, newDevice.insertId, "Készülékcsere", "A készülék egy korábbi telefon cseréjeként került rögzítésre.", user.id);
     await addDeviceHistory(connection, deviceId, "Készülékcsere", "A készülék lecserélés miatt Selejt státuszba került.", user.id);
-    // Csak az összes sikeres művelet után rögzítjük végleg a tranzakciót.
     await connection.commit();
 
     return NextResponse.json(

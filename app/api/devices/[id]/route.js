@@ -10,9 +10,6 @@ import { storeAssetMetadata, readAssetMetadata, normalizeDeviceName } from "../.
 import { ensureAssetColumns } from "../../../../lib/device-assets";
 
 async function getDeviceId(params) {
-  /* Az URL-ben minden érték szövegként érkezik, például /api/devices/12 esetén "12".
-   * A Number átalakítja számmá, a Number.isInteger pedig kizárja a hibás értékeket,
-   * például a betűket, negatív számokat és tizedeseket. */
   const { id } = await params;
   const deviceId = Number(id);
   return Number.isInteger(deviceId) && deviceId > 0 ? deviceId : null;
@@ -61,11 +58,6 @@ export async function GET(_request, { params }) {
     await ensureAssigneeColumn();
     await ensureArchiveColumn();
     await ensureAssetColumns();
-    /* A részletes adatlaphoz összekapcsoljuk a devices és status táblát INNER JOIN-nal.
-     * Emiatt egyetlen lekérdezés válaszában megkapjuk a készülék adatait, valamint a
-     * hozzá tartozó státusz nevét és színét is. */
-    // A három, egymástól független olvasás párhuzamosan fut, ezért az adatlap nem három
-    // egymás utáni adatbázis-válaszra vár.
     const [deviceQuery, historyQuery, statusQuery] = await Promise.all([
       pool.execute(
         `SELECT devices.id, devices.name, devices.serial_number AS serialNumber, devices.ipei,
@@ -105,9 +97,6 @@ export async function GET(_request, { params }) {
       return NextResponse.json({ message: "Nincs jogosultságod ehhez a készülékhez." }, { status: 403 });
     }
     const hasCreationEntry = history.some((entry) => entry.action === "Készülék rögzítése");
-    /* Régi adatokhoz nem mindig készült előzmény, mert az előzményfunkció később került be.
-     * Ilyenkor nem módosítjuk utólag az adatbázist, hanem a válaszban hozunk létre egy kezdeti,
-     * megjelenítéshez használt "Készülék rögzítése" eseményt a meglévő created_at dátumból. */
     const completeHistory = hasCreationEntry
       ? history
       : [...history, {
@@ -167,7 +156,6 @@ export async function PATCH(request, { params }) {
     const before = readAssetMetadata(currentRecords[0]);
     const statusId = Number(body.statusId);
     const assetType = String(body.assetType || "phone").trim();
-    // Korábbi kliensek a második státuszt nem küldik el.
     const requestedSecondary = Object.hasOwn(body, "secondaryStatusId")
       ? Number(body.secondaryStatusId) || null
       : before.secondaryStatusId;
@@ -189,9 +177,6 @@ export async function PATCH(request, { params }) {
     }
     const nextStatusName = [primaryStatus.name, secondaryStatus?.name].filter(Boolean).join(", ");
     const changes = changeDetails(before, body, nextStatusName);
-    /* PATCH kérés: a kiválasztott ID-jú eszköz összes szerkeszthető mezőjét frissítjük.
-     * Az UPDATE ... WHERE id = ? rész különösen fontos: a WHERE feltétel nélkül minden
-     * készülék módosulna. Az affectedRows megmondja, hogy talált-e az adatbázis ilyen ID-t. */
     const [result] = await connection.execute(
       `UPDATE devices SET name = ?, serial_number = ?, ipei = ?, asset_type = ?, brand = ?, model = ?, location = ?, status_id = ?, internal_number = ?, external_number = ?, assigned_to = ?, comment = ? WHERE id = ?`,
       [normalizeDeviceName(body.name, body.assetType), String(body.serialNumber || "").trim() || null, String(body.ipei || "").trim() || null, assetType, String(body.brand || "").trim() || null, String(body.model || "").trim() || null, String(body.location || "").trim() || null, statusId, String(body.internalNumber || "").trim() || null, String(body.externalNumber || "").trim() || null, String(body.assignedTo || "").trim() || null, storeAssetMetadata(body) || null, deviceId]
@@ -228,7 +213,6 @@ export async function DELETE(_request, { params }) {
     const deviceId = await getDeviceId(params);
     if (!deviceId) return NextResponse.json({ message: "Érvénytelen eszközazonosító." }, { status: 400 });
     await ensureArchiveColumn();
-    // A CURRENT_TIMESTAMP mindkét támogatott adatbázis-motorban az aktuális időt adja vissza.
     connection = await pool.getConnection();
     await connection.beginTransaction();
     transactionOpen = true;

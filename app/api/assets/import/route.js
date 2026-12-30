@@ -41,8 +41,6 @@ function resolvedStatus(rawStatus) {
 }
 
 function assignmentData(row, headers) {
-  /* A többször ismétlődő átadási oszlopok nem vesznek el: mindegyikből előzmény
-     lesz, az utolsó érvényes név pedig az eszköz jelenlegi kiosztott személye. */
   const entries = [];
   headers.forEach((header, index) => {
     if (normalizedText(header) !== "name issued to") return;
@@ -76,12 +74,9 @@ function parseSheet(workbook, sheetName, assetType) {
       sheetName,
       data: {
         name: normalizeDeviceName([brand, model].filter(Boolean).join(" ") || `Laptop (${sheetName} ${headerIndex + index + 2}. sor)`, assetType),
-        /* Csak a létrehozó űrlaphoz tartozó adatok kerülnek át. A beszerzési,
-           garanciális és leltári oszlopokat nem tároljuk rejtett adatként. */
         assetType, serialNumber, ipei: "", brand, model,
         location: status.name === "Használatban" ? (assignments.location || firstValue(row, headers, ["location"])) : firstValue(row, headers, ["location"]),
         statusName: status.name,
-        // Raktáron és Selejt esetben a korábbi átadások előzményként megmaradnak, de nincs aktuális használó.
         assignedTo: status.name === "Használatban" ? assignments.assignedTo : "",
         comment: [excelComment, status.note].filter(Boolean).join(" — "),
       }, assignmentHistory: assignments.history,
@@ -118,8 +113,6 @@ export async function POST(request) {
     for (const item of candidates) {
       const duplicates = await findDeviceDuplicates(pool, item.data);
       if (!duplicates.length) { importRows.push(item); continue; }
-      // Új készülék nem jön létre ismétlődő SN-nel, de az Excelben szereplő friss
-      // megjegyzést ugyanahhoz a már létező géphez biztonságosan hozzárendeljük.
       const existing = duplicates.find((device) => device.sameSerialNumber) || duplicates[0];
       if (item.data.comment) commentUpdates.push({ item, existing });
       else skipped.push({ sheet: item.sheetName, row: item.row, message: "Az SN már szerepel a nyilvántartásban." });
@@ -162,12 +155,7 @@ export async function POST(request) {
       : schemaPermissionDenied
         ? "Az SQL-fiók nem módosíthatja az eszköztáblát. A rendszergazdai SQL-bővítést egyszer kell lefuttatni."
         : "A laptopimport sikertelen.";
-    /* A technikai hibakód nem tartalmaz jelszót vagy üzleti adatot, mégis elég ahhoz,
-       hogy a következő próbánál azonnal meg lehessen különböztetni a jogosultsági,
-       az SQL-séma- és a hálózati hibát. */
     const errorCode = error.number || error.code || "ISMERETLEN";
-    /* A 207 az SQL Server „ismeretlen oszlop” hibája. Az oszlopnév közlése nem
-       érzékeny adat, és megszünteti a találgatást, ha a sémafuttatás hiányos. */
     const sqlMessages = [
       error.message,
       error.originalError?.message,

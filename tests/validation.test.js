@@ -2,9 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { validateDeviceInput } from "../lib/validation.js";
 
-// A tesztek a kliens- és szerveroldalon közösen használt ellenőrző függvényt vizsgálják.
 describe("Eszközadatok validációja", () => {
-  // Kiinduló, minden kötelező feltételnek megfelelő készülékadat.
   const validDevice = {
     name: "DECT készülék",
     serialNumber: "SN-0001",

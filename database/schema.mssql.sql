@@ -31,8 +31,6 @@ BEGIN
     id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
     name NVARCHAR(100) NOT NULL,
     serial_number NVARCHAR(100) NULL,
-    /* Az IPEI a régi nyilvántartásban 12 vagy 13 karakteres lehet. NVARCHAR kell,
-       mert az NCHAR(13) a 12 karakteres azonosító végét szóközzel töltené fel. */
     ipei NVARCHAR(13) NULL,
     asset_type NVARCHAR(20) NOT NULL CONSTRAINT df_devices_asset_type DEFAULT N'phone',
     brand NVARCHAR(100) NULL,
@@ -50,23 +48,16 @@ BEGIN
   );
 END;
 
-/* Régebbi telepítésnél a tábla már létezhet. Ezek a feltételes módosítások
-   kizárólag a hiányzó, jelenlegi alkalmazás által használt mezőket pótolják. */
 IF COL_LENGTH(N'dbo.devices', N'assigned_to') IS NULL
   ALTER TABLE dbo.devices ADD assigned_to NVARCHAR(100) NULL;
 IF COL_LENGTH(N'dbo.devices', N'archived_at') IS NULL
   ALTER TABLE dbo.devices ADD archived_at DATETIME2 NULL;
-/* A régebbi, csak telefonos telepítéseknél ezeket a mezőket a séma ismételt
-   futtatása biztonságosan hozzáadja. */
 IF COL_LENGTH(N'dbo.devices', N'asset_type') IS NULL
   ALTER TABLE dbo.devices ADD asset_type NVARCHAR(20) NOT NULL CONSTRAINT df_devices_asset_type DEFAULT N'phone';
 IF COL_LENGTH(N'dbo.devices', N'brand') IS NULL ALTER TABLE dbo.devices ADD brand NVARCHAR(100) NULL;
 IF COL_LENGTH(N'dbo.devices', N'model') IS NULL ALTER TABLE dbo.devices ADD model NVARCHAR(255) NULL;
 IF COL_LENGTH(N'dbo.devices', N'location') IS NULL ALTER TABLE dbo.devices ADD location NVARCHAR(150) NULL;
 
-/* A 12 karakteres IPEI-k csak változó hosszúságú oszlopban maradnak szóközmentesek.
-   A régebbi táblán az IPEI egyedi kulcsa függ az oszloptól, ezért azt előbb
-   szabályosan eltávolítjuk, majd az átalakítás után ugyanúgy visszatesszük. */
 IF COL_LENGTH(N'dbo.devices', N'ipei') IS NOT NULL
 BEGIN
   DECLARE @ipeiConstraint SYSNAME;
@@ -105,8 +96,6 @@ IF NOT EXISTS (
 )
   CREATE UNIQUE INDEX UX_devices_serial_number_present ON dbo.devices(serial_number) WHERE serial_number IS NOT NULL;
 
-/* SQL Serverben nincs MySQL-féle ON UPDATE CURRENT_TIMESTAMP, ezért egy trigger
-   frissíti a módosítás dátumát minden eszközadat-szerkesztés után. */
 IF OBJECT_ID(N'dbo.trg_devices_updated_at', N'TR') IS NULL
   EXEC(N'CREATE TRIGGER dbo.trg_devices_updated_at ON dbo.devices AFTER UPDATE AS BEGIN SET NOCOUNT ON; END;');
 GO
@@ -137,9 +126,6 @@ BEGIN
   );
 END;
 
-/* A korábbi naplóbejegyzésekhez nincs visszamenőleg hitelesen meghatározható
-   módosító, ezért az új oszlop náluk NULL marad. Az új eseményeknél az alkalmazás
-   a bejelentkezett felhasználó azonosítóját rögzíti. */
 IF COL_LENGTH(N'dbo.device_history', N'actor_user_id') IS NULL
   ALTER TABLE dbo.device_history ADD actor_user_id INT NULL;
 IF NOT EXISTS (
@@ -161,7 +147,6 @@ BEGIN
   );
 END;
 
-/* A MERGE csak hiányzó státuszt szúr be, meglévőt nem módosít. */
 MERGE dbo.status AS target
 USING (VALUES
   (N'Használatban', N'#2563eb'),

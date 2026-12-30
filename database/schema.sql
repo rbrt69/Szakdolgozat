@@ -1,11 +1,9 @@
--- Az adatbázis csak akkor jön létre, ha még nem létezik.
 CREATE DATABASE IF NOT EXISTS inventory_management
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_hungarian_ci;
 
 USE inventory_management;
 
--- A státuszok külön táblában vannak, így egy eszköz csak érvényes státuszt kaphat.
 CREATE TABLE IF NOT EXISTS status (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(50) NOT NULL UNIQUE,
@@ -24,7 +22,6 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- A készüléktábla tartalmazza a rendszer fő üzleti adatait.
 CREATE TABLE IF NOT EXISTS devices (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(100) NOT NULL,
@@ -47,7 +44,6 @@ CREATE TABLE IF NOT EXISTS devices (
   CONSTRAINT fk_devices_status FOREIGN KEY (status_id) REFERENCES status(id)
 );
 
--- Az előzménytábla rögzíti, hogy egy készülékkel milyen esemény történt.
 CREATE TABLE IF NOT EXISTS device_history (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   device_id INT UNSIGNED NOT NULL,
@@ -70,12 +66,10 @@ CREATE TABLE IF NOT EXISTS user_sessions (
   CONSTRAINT fk_user_sessions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
--- Kezdő státuszok; az IGNORE elkerüli a hibaüzenetet, ha ezek már léteznek.
 INSERT IGNORE INTO status (id, name, color) VALUES
   (1, 'Használatban', '#2563eb'),
   (2, 'Raktáron', '#16803c'),
   (3, 'Selejt', '#d97706');
 
--- A raktárból már kivett, de még telepítés alatt lévő eszközök külön státuszt kapnak.
 INSERT IGNORE INTO status (name, color) VALUES
   ('Telepítés alatt', '#2563eb');

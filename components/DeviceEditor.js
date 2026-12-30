@@ -6,9 +6,6 @@ import DeviceStatusFields from "./DeviceStatusFields";
 import DuplicateDeviceNotice from "./DuplicateDeviceNotice";
 
 function toForm(device) {
-  /* A táblázatból kapott adat lehet null vagy szám típusú is, az inputmezők viszont
-   * megbízhatóan szöveges értékkel működnek. Ez a segédfüggvény ezért üres szöveget ad,
-   * ha egy választható adat hiányzik, a statusId-t pedig szöveggé alakítja a select miatt. */
   return {
     name: device.name || "",
     assetType: device.assetType || "phone",
@@ -32,9 +29,6 @@ function toReplacementForm(form, statuses) {
 }
 
 export default function DeviceEditor({ device, statuses, onSaved, onClose, onDeleted, showClose = true, showHeading = true, initialReplacement = false }) {
-  /* Két külön űrlapállapot szerepel itt. A form az eredeti készülék szerkesztéséhez kell.
-   * A replacementForm csak készülékcsere közben jön létre; így a régi telefon adatainak
-   * módosítása és az új telefon adatainak felvétele nem keveredik össze. */
   const [form, setForm] = useState(() => toForm(device));
   const [replacementForm, setReplacementForm] = useState(() => initialReplacement ? toReplacementForm(toForm(device), statuses) : null);
   const [errors, setErrors] = useState({});
@@ -60,7 +54,6 @@ export default function DeviceEditor({ device, statuses, onSaved, onClose, onDel
           && String(item.id) !== String(device.id)
         )));
       } catch {
-        // A hagyományos, új készüléket rögzítő csere ilyenkor továbbra is használható.
       }
     }
 
@@ -79,9 +72,6 @@ export default function DeviceEditor({ device, statuses, onSaved, onClose, onDel
   }
 
   async function saveChanges(event) {
-    /* A PATCH HTTP-művelet már létező erőforrás részleges/frissítő módosítására való.
-     * Az URL-ben lévő device.id alapján a szerver pontosan tudja, melyik adatbázissort
-     * kell frissíteni. Sikernél az onSaved újratölti a háttérben lévő készüléklistát. */
     event.preventDefault();
     const validation = validateDeviceInput(form);
     setErrors(validation.errors);
@@ -109,9 +99,6 @@ export default function DeviceEditor({ device, statuses, onSaved, onClose, onDel
   }
 
   function startReplacement() {
-    /* Készülékcserénél a név, telefonszámok, kiosztott személy és megjegyzés átvihető,
-     * mert ezek jellemzően ugyanahhoz a használóhoz tartoznak. Az SN és IPEI azonban
-     * egyedi azonosító, ezért szándékosan kiürítjük, hogy az új telefon adatai legyenek megadva. */
     setReplacementForm(toReplacementForm(form, statuses));
     setErrors({});
     setMessage("");
@@ -120,9 +107,6 @@ export default function DeviceEditor({ device, statuses, onSaved, onClose, onDel
   }
 
   async function saveReplacement(event) {
-    /* A készülékcsere nem sima szerkesztés: a szerver egy adatbázis-tranzakcióban hoz létre
-     * új készüléket, majd a régi státuszát Selejtre állítja. Emiatt nem fordulhat elő,
-     * hogy az egyik művelet sikeres, a másik pedig sikertelen legyen. */
     event.preventDefault();
     const validation = validateDeviceInput(replacementForm);
     setErrors(validation.errors);
@@ -157,7 +141,6 @@ export default function DeviceEditor({ device, statuses, onSaved, onClose, onDel
   }
 
   async function archiveDevice() {
-    // A törlés nem fizikai törlés: a rekord megmarad az adatbázisban, csak eltűnik az aktív listából.
     if (!window.confirm(`Biztosan törlöd ezt a készüléket: ${device.name}?`)) return;
     const response = await fetch(`/api/devices/${device.id}`, { method: "DELETE" });
     const result = await response.json();
@@ -170,7 +153,6 @@ export default function DeviceEditor({ device, statuses, onSaved, onClose, onDel
   }
 
   function renderFields(currentForm, isReplacement) {
-    // Ugyanazokat a mezőket használjuk szerkesztéshez és cseréhez, így nem duplikálunk kódot.
     return <>
       <label>Eszköz típusa<select name="assetType" value={currentForm.assetType} onChange={(event) => updateForm(event, isReplacement)} disabled={isReplacement}><option value="phone">Telefon</option><option value="laptop">Laptop</option></select></label>
       <label>Eszköz neve<input name="name" value={currentForm.name} onChange={(event) => updateForm(event, isReplacement)} /></label>
